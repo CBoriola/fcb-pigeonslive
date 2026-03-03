@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FCB-PigeonsLive · Corrida ao Vivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Barlow+Condensed:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal:    #00BFA5;
+    --teal2:   #00897B;
+    --teal3:   #004D40;
+    --dark:    #050E0C;
+    --dark2:   #091714;
+    --dark3:   #0D1E1A;
+    --surface: #112520;
+    --surface2:#163028;
+    --border:  #1E4038;
+    --text:    #E0F2F1;
+    --text2:   #80CBC4;
+    --text3:   #4DB6AC;
+    --gold:    #FFD54F;
+    --silver:  #CFD8DC;
+    --bronze:  #FFAB40;
+    --green:   #69F0AE;
+    --red:     #FF5252;
+    --live:    #FF1744;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,191,165,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,191,165,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── TOP NAV ─── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(5,14,12,.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px;
+  }
+
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700; font-size: 20px;
+    color: var(--teal);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .nav-logo svg { width: 28px; height: 28px; }
+
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,23,68,.15);
+    border: 1px solid rgba(255,23,68,.4);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    color: var(--live);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--live);
+    border-radius: 50%;
+    animation: pulse-live 1.2s ease-in-out infinite;
+    box-shadow: 0 0 8px var(--live);
+  }
+
+  @keyframes pulse-live {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(.6); }
+  }
+
+  .nav-race-name {
+    font-size: 13px; font-weight: 600;
+    color: var(--text2);
+    letter-spacing: .5px;
+  }
+
+  .nav-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  .clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 2px;
+  }
+
+  /* ─── RACE HERO HEADER ─── */
+  .race-header {
+    position: relative;
+    background: linear-gradient(180deg, var(--dark3) 0%, var(--dark) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px 16px;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .race-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--teal), transparent);
+  }
+
+  .race-meta-top {
+    display: flex; align-items: flex-start; gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .race-title-block { flex: 1; min-width: 220px; }
+
+  .race-label {
+    font-size: 10px; font-weight: 700;
+    color: var(--teal2);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .race-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 32px; font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: 1px;
+  }
+
+  .race-subtitle {
+    font-size: 13px; color: var(--text3);
+    margin-top: 4px;
+    font-weight: 400;
+  }
+
+  .stats-row {
+    display: flex; align-items: center; gap: 0;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .stat-item {
+    padding: 8px 20px;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .stat-item:first-child { padding-left: 0; }
+  .stat-item:last-child { border-right: none; }
+
+  .stat-label {
+    font-size: 10px; font-weight: 700;
+    color: var(--text3); letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px; font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-value.green { color: var(--green); }
+  .stat-value.gold  { color: var(--gold); }
+
+  /* Progress bar */
+  .progress-section {
+    margin-top: 14px;
+  }
+
+  .progress-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; font-weight: 700;
+    color: var(--text3); letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .progress-track {
+    height: 5px;
+    background: var(--surface);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal3), var(--teal));
+    border-radius: 3px;
+    transition: width 1s ease;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute; right: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 10px; height: 10px;
+    background: var(--teal);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--teal);
+  }
+
+  /* ─── MAIN LAYOUT ─── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+    min-height: calc(100vh - 56px - 130px);
+    position: relative; z-index: 1;
+  }
+
+  /* ─── LEFT: RANKING TABLE ─── */
+  .ranking-panel {
+    border-right: 1px solid var(--border);
+    padding: 20px 24px;
+  }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .panel-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: var(--text2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .arrival-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--teal);
+    background: rgba(0,191,165,.1);
+    border: 1px solid rgba(0,191,165,.2);
+    padding: 2px 10px; border-radius: 3px;
+  }
+
+  /* Table */
+  .race-table { width: 100%; border-collapse: collapse; }
+
+  .race-table thead tr {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .race-table th {
+    padding: 6px 10px;
+    font-size: 9px; font-weight: 700;
+    color: var(--text3); letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: left;
+  }
+
+  .race-table th:first-child { width: 44px; text-align: center; }
+  .th-vel { text-align: right !important; }
+  .th-pts { text-align: right !important; }
+
+  .race-table tbody tr {
+    border-bottom: 1px solid rgba(30,64,56,.5);
+    transition: background .15s;
+    animation: row-in .4s ease both;
+    cursor: pointer;
+  }
+
+  .race-table tbody tr:hover { background: var(--surface); }
+
+  @keyframes row-in {
+    from { opacity: 0; transform: translateX(-12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .race-table td {
+    padding: 9px 10px;
+    font-size: 14px; font-weight: 600;
+    vertical-align: middle;
+  }
+
+  /* Rank cell */
+  .rank-cell {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .medal {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 4px;
+    font-size: 12px; font-weight: 800;
+  }
+  .medal-1 { background: rgba(255,213,79,.15); color: var(--gold); border: 1px solid rgba(255,213,79,.3); }
+  .medal-2 { background: rgba(207,216,220,.12); color: var(--silver); border: 1px solid rgba(207,216,220,.25); }
+  .medal-3 { background: rgba(255,171,64,.12); color: var(--bronze); border: 1px solid rgba(255,171,64,.25); }
+  .medal-n { color: var(--text3); font-size: 12px; }
+
+  /* Pombo cell */
+  .pombo-cell { min-width: 140px; }
+  .pombo-anilha {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 700;
+    color: var(--teal);
+    letter-spacing: .5px;
+  }
+  .pombo-dono {
+    font-size: 11px; color: var(--text2);
+    font-weight: 400; margin-top: 1px;
+  }
+
+  /* Clube cell */
+  .clube-tag {
+    display: inline-block;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 1px;
+    padding: 2px 7px; border-radius: 3px;
+    background: var(--surface2);
+    color: var(--text3);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  /* Velocity cell */
+  .vel-cell {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 700;
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .vel-unit { font-size: 9px; color: var(--text3); font-weight: 400; }
+
+  /* Time cell */
+  .time-cell {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--text2);
+    white-space: nowrap;
+  }
+
+  /* Points cell */
+  .pts-cell {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; font-weight: 700;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+
+  /* NEW row flash */
+  .row-new { animation: flash-new 2s ease forwards; }
+  @keyframes flash-new {
+    0%   { background: rgba(0,191,165,.25); }
+    60%  { background: rgba(0,191,165,.08); }
+    100% { background: transparent; }
+  }
+
+  /* ─── RIGHT: SIDE PANEL ─── */
+  .side-panel {
+    padding: 20px 18px;
+    display: flex; flex-direction: column; gap: 20px;
+    background: var(--dark2);
+  }
+
+  /* Arrivals feed */
+  .feed-section {}
+  .feed-title {
+    font-size: 10px; font-weight: 700;
+    color: var(--text3); letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .feed-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .feed-list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 280px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+
+  .feed-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 12px;
+    display: flex; align-items: center; gap: 10px;
+    animation: feed-in .35s cubic-bezier(.22,1,.36,1) both;
+  }
+
+  @keyframes feed-in {
+    from { opacity: 0; transform: translateY(-8px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .feed-rank {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    min-width: 22px;
+    color: var(--teal);
+  }
+
+  .feed-body { flex: 1; min-width: 0; }
+  .feed-anilha {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .feed-dono { font-size: 10px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feed-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text3); white-space: nowrap; }
+
+  /* Velocity chart bars */
+  .velbar-section {}
+
+  .velbar-list {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+
+  .velbar-item {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .velbar-label {
+    font-size: 10px; color: var(--text3);
+    min-width: 42px;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .velbar-track {
+    flex: 1; height: 18px;
+    background: var(--surface);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .velbar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--teal3), var(--teal));
+    transition: width 1.2s cubic-bezier(.22,1,.36,1);
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 6px;
+  }
+
+  .velbar-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; font-weight: 700;
+    color: var(--dark); white-space: nowrap;
+  }
+
+  /* Mini-map placeholder */
+  .mini-map {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: 140px;
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .mini-map-label {
+    position: absolute; top: 8px; left: 10px;
+    font-size: 9px; font-weight: 700;
+    color: var(--text3); letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  .map-svg { width: 100%; height: 100%; opacity: .6; }
+
+  .map-dot {
+    fill: var(--teal);
+    filter: drop-shadow(0 0 6px var(--teal));
+    animation: map-pulse 2s ease-in-out infinite;
+  }
+
+  .map-dot-origin { fill: var(--gold); filter: drop-shadow(0 0 4px var(--gold)); }
+
+  @keyframes map-pulse {
+    0%,100% { r: 5; opacity: 1; }
+    50% { r: 8; opacity: .6; }
+  }
+
+  .map-line { stroke: var(--teal2); stroke-width: 1; stroke-dasharray: 4 4; opacity: .4; }
+
+  /* Notification toast */
+  .toast-container {
+    position: fixed; top: 70px; right: 20px;
+    z-index: 999;
+    display: flex; flex-direction: column; gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--teal2);
+    border-left: 3px solid var(--teal);
+    border-radius: 6px;
+    padding: 10px 14px;
+    min-width: 240px;
+    max-width: 300px;
+    display: flex; align-items: flex-start; gap: 10px;
+    animation: toast-in .4s cubic-bezier(.22,1,.36,1) both,
+               toast-out .3s ease .4s forwards;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  }
+
+  @keyframes toast-in  { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+  @keyframes toast-out { from { opacity:1; } to   { opacity:0; transform: translateX(10px); } }
+
+  .toast-icon { font-size: 18px; line-height: 1; flex-shrink: 0; }
+  .toast-body { flex: 1; min-width: 0; }
+  .toast-title { font-size: 12px; font-weight: 700; color: var(--teal); }
+  .toast-msg   { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--dark2);
+    padding: 10px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--text3);
+    position: relative; z-index: 1;
+  }
+
+  footer span { font-family: 'JetBrains Mono', monospace; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .side-panel { border-top: 1px solid var(--border); }
+    .race-table th.hide-sm, .race-table td.hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <svg viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="14" stroke="#00BFA5" stroke-width="1.5"/>
+      <path d="M16 4 C10 8 8 14 12 18 C15 21 20 20 22 16 C24 12 20 8 16 4Z" fill="#00BFA5" opacity=".8"/>
+      <path d="M12 18 C9 22 10 27 14 28" stroke="#00BFA5" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="14" cy="10" r="2" fill="#004D40"/>
+    </svg>
+    FCB-PigeonsLive
+  </div>
+  <div class="live-badge"><div class="live-dot"></div>AO VIVO</div>
+  <span class="nav-race-name">GP São Paulo · Velocidade · Prova 2025/012</span>
+  <div class="nav-right">
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</nav>
+
+<!-- RACE HEADER -->
+<div class="race-header">
+  <div class="race-meta-top">
+    <div class="race-title-block">
+      <div class="race-label">Associação Columbófila Paulista · Temporada 2025</div>
+      <div class="race-title">GRANDE PRÊMIO SÃO PAULO</div>
+      <div class="race-subtitle">Solta: Presidente Prudente, SP &nbsp;→&nbsp; Chegada: São Paulo, SP &nbsp;·&nbsp; Distância: 558 km</div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-item">
+      <span class="stat-label">Pombos Soltos</span>
+      <span class="stat-value">1.248</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Chegaram</span>
+      <span class="stat-value green" id="arrived-count">0</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Lider Atual</span>
+      <span class="stat-value gold" id="leader-name">—</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Veloc. Líder</span>
+      <span class="stat-value" id="leader-vel" style="color:var(--green)">— m/min</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Hora Solta</span>
+      <span class="stat-value">07:00:00</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Tempo Decorrido</span>
+      <span class="stat-value" id="elapsed" style="font-size:14px">—</span>
+    </div>
+  </div>
+  <div class="progress-section">
+    <div class="progress-labels">
+      <span>Pres. Prudente</span>
+      <span id="pct-label">0% chegaram</span>
+      <span>São Paulo</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div class="main-grid">
+
+  <!-- RANKING TABLE -->
+  <div class="ranking-panel">
+    <div class="panel-header">
+      <span class="panel-title">Classificação Parcial</span>
+      <span class="arrival-count" id="arrival-badge">0 chegadas</span>
+    </div>
+    <table class="race-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Pombo / Anilha</th>
+          <th class="hide-sm">Clube</th>
+          <th class="th-vel">Velocidade</th>
+          <th class="hide-sm">Chegada</th>
+          <th class="th-pts">Pts</th>
+        </tr>
+      </thead>
+      <tbody id="race-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div class="side-panel">
+
+    <!-- Live Feed -->
+    <div class="feed-section">
+      <div class="feed-title">Últimas Chegadas</div>
+      <div class="feed-list" id="feed-list"></div>
+    </div>
+
+    <!-- Velocity chart -->
+    <div class="velbar-section">
+      <div class="feed-title">Velocidade Top 5</div>
+      <div class="velbar-list" id="vel-bars"></div>
+    </div>
+
+    <!-- Mini map -->
+    <div class="mini-map">
+      <span class="mini-map-label">Rota da Prova</span>
+      <svg class="map-svg" viewBox="0 0 280 130">
+        <!-- Route line -->
+        <line x1="40" y1="100" x2="240" y2="30" class="map-line"/>
+        <!-- Origin dot -->
+        <circle cx="40" cy="100" r="5" class="map-dot-origin"/>
+        <text x="48" y="103" fill="#FFD54F" font-size="8" font-family="JetBrains Mono">PRES. PRUDENTE</text>
+        <!-- Destination dot -->
+        <circle cx="240" cy="30" r="6" class="map-dot"/>
+        <text x="206" y="25" fill="#00BFA5" font-size="8" font-family="JetBrains Mono">SÃO PAULO</text>
+        <!-- Animated pigeon icon along route -->
+        <g id="moving-pigeon">
+          <circle r="4" fill="#00BFA5" opacity=".9"/>
+          <path d="M-8,-2 C-4,-6 4,-6 8,-2 C4,2 -4,2 -8,-2 Z" fill="#00BFA5" opacity=".6"/>
+        </g>
+      </svg>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Footer -->
+<footer>
+  <span>FCB-PigeonsLive v1.0 · Federação Columbófila Brasileira</span>
+  <span id="last-update">Última atualização: —</span>
+  <span>WebSocket: <span style="color:var(--green)">●</span> Conectado</span>
+</footer>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────
+const POMBOS_POOL = [
+  { anilha: "BR-25-1234567", dono: "João Ferreira",   clube: "CPCSP",  base_vel: 1482 },
+  { anilha: "BR-25-2345678", dono: "Maria Santos",    clube: "ACESP",  base_vel: 1471 },
+  { anilha: "BR-25-3456789", dono: "Carlos Oliveira", clube: "CPCSP",  base_vel: 1465 },
+  { anilha: "BR-25-4567890", dono: "Ana Lima",        clube: "GPCAMP", base_vel: 1459 },
+  { anilha: "BR-25-5678901", dono: "Pedro Costa",     clube: "ACESP",  base_vel: 1453 },
+  { anilha: "BR-25-6789012", dono: "Luiz Moreira",    clube: "CCABC",  base_vel: 1447 },
+  { anilha: "BR-25-7890123", dono: "Fernanda Rocha",  clube: "GPCAMP", base_vel: 1440 },
+  { anilha: "BR-25-8901234", dono: "Roberto Nunes",   clube: "CCABC",  base_vel: 1436 },
+  { anilha: "BR-25-9012345", dono: "Claudia Alves",   clube: "CPCSP",  base_vel: 1428 },
+  { anilha: "BR-25-0123456", dono: "Marcos Vieira",   clube: "ACESP",  base_vel: 1421 },
+  { anilha: "BR-24-7654321", dono: "Sônia Barbosa",   clube: "GPCAMP", base_vel: 1415 },
+  { anilha: "BR-24-6543210", dono: "Fábio Mendes",    clube: "CCABC",  base_vel: 1408 },
+  { anilha: "BR-25-5432109", dono: "Tatiane Cruz",    clube: "CPCSP",  base_vel: 1402 },
+  { anilha: "BR-25-4321098", dono: "Eduardo Pinto",   clube: "ACESP",  base_vel: 1396 },
+  { anilha: "BR-24-3210987", dono: "Vera Souza",      clube: "GPCAMP", base_vel: 1390 },
+];
+
+const DIST_KM = 558;
+const RACE_START = new Date();
+RACE_START.setHours(7, 0, 0, 0);
+
+let arrivals = [];
+let pomboIdx = 0;
+const raceStart = RACE_START.getTime();
+
+// ─── CLOCK ───────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('pt-BR', { hour12: false });
+
+  const elapsed = now.getTime() - raceStart;
+  const h = Math.floor(elapsed / 3600000);
+  const m = Math.floor((elapsed % 3600000) / 60000);
+  const s = Math.floor((elapsed % 60000) / 1000);
+  document.getElementById('elapsed').textContent =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── RENDER TABLE ────────────────────────────────────────────────────
+function rankMedal(r) {
+  if (r === 1) return `<span class="medal medal-1">1°</span>`;
+  if (r === 2) return `<span class="medal medal-2">2°</span>`;
+  if (r === 3) return `<span class="medal medal-3">3°</span>`;
+  return `<span class="medal-n">${r}°</span>`;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('race-tbody');
+  const sorted = [...arrivals].sort((a,b) => b.vel - a.vel);
+
+  let html = '';
+  sorted.forEach((a, i) => {
+    const rank = i + 1;
+    const pts = Math.max(0, 1000 - i * 15);
+    const isNew = a.isNew;
+    html += `<tr class="${isNew ? 'row-new' : ''}">
+      <td class="rank-cell">${rankMedal(rank)}</td>
+      <td class="pombo-cell">
+        <div class="pombo-anilha">${a.anilha}</div>
+        <div class="pombo-dono">${a.dono}</div>
+      </td>
+      <td class="hide-sm"><span class="clube-tag">${a.clube}</span></td>
+      <td class="vel-cell">${a.vel.toLocaleString('pt-BR')} <span class="vel-unit">m/min</span></td>
+      <td class="time-cell hide-sm">${a.time}</td>
+      <td class="pts-cell">${pts}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+
+  // Clear isNew flags
+  arrivals.forEach(a => a.isNew = false);
+
+  // Update stats
+  document.getElementById('arrived-count').textContent = arrivals.length;
+  document.getElementById('arrival-badge').textContent = `${arrivals.length} chegadas`;
+  const pct = Math.round((arrivals.length / 1248) * 100);
+  document.getElementById('pct-label').textContent = `${pct}% chegaram`;
+  document.getElementById('progress-fill').style.width = `${Math.min(pct * 4, 100)}%`;
+
+  if (sorted.length > 0) {
+    document.getElementById('leader-name').textContent = sorted[0].dono.split(' ')[0];
+    document.getElementById('leader-vel').textContent = `${sorted[0].vel.toLocaleString('pt-BR')} m/min`;
+  }
+
+  renderVelBars(sorted.slice(0, 5));
+}
+
+// ─── FEED ────────────────────────────────────────────────────────────
+function renderFeed(entry) {
+  const list = document.getElementById('feed-list');
+  const rank = arrivals.length;
+  const div = document.createElement('div');
+  div.className = 'feed-item';
+  div.innerHTML = `
+    <span class="feed-rank">#${rank}</span>
+    <div class="feed-body">
+      <div class="feed-anilha">${entry.anilha}</div>
+      <div class="feed-dono">${entry.dono} · ${entry.clube}</div>
+    </div>
+    <span class="feed-time">${entry.time}</span>
+  `;
+  list.insertBefore(div, list.firstChild);
+  // Keep only last 8
+  while (list.children.length > 8) list.removeChild(list.lastChild);
+}
+
+// ─── VEL BARS ────────────────────────────────────────────────────────
+function renderVelBars(top5) {
+  const container = document.getElementById('vel-bars');
+  if (top5.length === 0) { container.innerHTML = '<div style="font-size:11px;color:var(--text3);text-align:center;padding:12px">Aguardando chegadas...</div>'; return; }
+  const maxV = top5[0].vel;
+  container.innerHTML = top5.map(a => {
+    const pct = Math.round((a.vel / maxV) * 100);
+    return `<div class="velbar-item">
+      <span class="velbar-label">${a.dono.split(' ')[0]}</span>
+      <div class="velbar-track">
+        <div class="velbar-fill" style="width:${pct}%">
+          <span class="velbar-val">${a.vel.toLocaleString('pt-BR')}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── MOVING PIGEON ───────────────────────────────────────────────────
+let pigeonT = 0;
+function animatePigeon() {
+  pigeonT = (pigeonT + 0.003) % 1;
+  const x = 40 + (240 - 40) * pigeonT;
+  const y = 100 + (30 - 100) * pigeonT;
+  document.getElementById('moving-pigeon').setAttribute('transform', `translate(${x},${y})`);
+}
+setInterval(animatePigeon, 50);
+
+// ─── TOAST ───────────────────────────────────────────────────────────
+function showToast(icon, title, msg) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<span class="toast-icon">${icon}</span>
+    <div class="toast-body">
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${msg}</div>
+    </div>`;
+  c.appendChild(t);
+  setTimeout(() => t.style.animationDuration = '.3s, .3s', 3700);
+  setTimeout(() => c.removeChild(t), 4300);
+}
+
+// ─── SIMULATE ARRIVALS ───────────────────────────────────────────────
+function simulateArrival() {
+  if (pomboIdx >= POMBOS_POOL.length) return;
+
+  const base = POMBOS_POOL[pomboIdx];
+  const noise = (Math.random() - 0.5) * 30;
+  const vel = Math.round(base.base_vel + noise);
+
+  // Arrival time based on velocity
+  const tripSecs = Math.round((DIST_KM * 1000) / vel);
+  const arrTime = new Date(raceStart + tripSecs * 1000);
+  const timeStr = arrTime.toLocaleTimeString('pt-BR', { hour12: false });
+
+  const entry = {
+    ...base,
+    vel,
+    time: timeStr,
+    isNew: true,
+  };
+
+  arrivals.push(entry);
+  renderFeed(entry);
+  renderTable();
+
+  // Toast for top 3
+  if (arrivals.length <= 3) {
+    const medals = ['🥇','🥈','🥉'];
+    showToast(medals[arrivals.length-1], `${arrivals.length}º LUGAR!`, `${base.anilha} · ${base.dono} · ${vel.toLocaleString('pt-BR')} m/min`);
+  } else if (arrivals.length % 5 === 0) {
+    showToast('🕊️', `Nova chegada!`, `${base.anilha} · ${base.dono}`);
+  }
+
+  document.getElementById('last-update').textContent =
+    `Última atualização: ${new Date().toLocaleTimeString('pt-BR')}`;
+
+  pomboIdx++;
+
+  // Schedule next arrival with random interval
+  if (pomboIdx < POMBOS_POOL.length) {
+    const delay = 1500 + Math.random() * 3000;
+    setTimeout(simulateArrival, delay);
+  }
+}
+
+// Start simulation after 2s
+renderVelBars([]);
+setTimeout(simulateArrival, 2000);
+</script>
+</body>
+</html>
